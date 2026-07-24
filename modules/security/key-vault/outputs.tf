@@ -14,6 +14,6 @@ output "secret_name" {
   value = azurerm_key_vault_secret.secret.name
 }
 
-output "key_vault_secrets_user_role_assignment_id" {
-  value = azurerm_role_assignment.key_vault_secrets_user.id
-}
+#output "key_vault_secrets_user_role_assignment_id" {
+ # value = azurerm_role_assignment.key_vault_secrets_user.id
+#}
