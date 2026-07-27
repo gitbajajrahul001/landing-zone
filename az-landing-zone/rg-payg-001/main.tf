@@ -135,8 +135,22 @@ module "key_vault" {
 # sends them to the Log Analytics Workspace.
 # -----------------------------------------------------------------------------
 
+
+resource "time_sleep" "wait_for_dcr_dependencies" {
+  create_duration = "120s"
+
+  depends_on = [
+    module.law_workspace,
+    module.linux_vm,
+    module.windows_vm,
+  ]
+}
+
+
+
 module "dcr_agent_perf_linux" {
-  source = "../../modules/monitoring/dcr"
+  source     = "../../modules/monitoring/dcr"
+  depends_on = [time_sleep.wait_for_dcr_dependencies]
 
   resource_group_name = azurerm_resource_group.rg-payg-001.name
   location            = azurerm_resource_group.rg-payg-001.location
@@ -160,7 +174,8 @@ module "dcr_agent_perf_linux" {
 }
 
 module "dcr_agent_perf_windows" {
-  source = "../../modules/monitoring/dcr"
+  source     = "../../modules/monitoring/dcr"
+  depends_on = [time_sleep.wait_for_dcr_dependencies]
 
   resource_group_name = azurerm_resource_group.rg-payg-001.name
   location            = azurerm_resource_group.rg-payg-001.location
@@ -267,4 +282,69 @@ module "storage_container-4" {
   storage_account_id    = module.storage_account.id
   container_name        = "estate-knowledge-${local.standard_suffix}"
   container_access_type = "private"
+}
+
+
+
+# -----------------------------------------------------------------------------
+# Azure Container Registry
+# Stores container images for workloads deployed into this landing zone.
+# -----------------------------------------------------------------------------
+
+# add to locals.tf:
+#   acr_prefix = "acr"
+
+module "acr" {
+  source = "../../modules/container/acr"
+
+  resource_group_name = azurerm_resource_group.rg-payg-001.name
+  location            = azurerm_resource_group.rg-payg-001.location
+
+  # ACR names can't contain hyphens -- can't reuse local.standard_suffix as-is,
+  # matches your existing non-standard_suffix pattern used for storage_account.
+  acr_name = "${local.acr_prefix}${local.non-standard_suffix}"
+
+  sku           = "Basic"
+  admin_enabled = true
+
+  tags = {
+    cost-center = "payg"
+    owner       = "bajajrahul001@gmail.com"
+  }
+}
+
+
+######### ACI ##########
+
+module "aci" {
+  source = "../../modules/container/aci"
+
+  resource_group_name  = azurerm_resource_group.rg-payg-001.name
+  location             = azurerm_resource_group.rg-payg-001.location
+  container_group_name = "${local.aci_prefix}-${local.standard_suffix}"
+
+  os_type        = "Linux"
+  restart_policy = "Never"
+
+  # Container Configuration
+  container_name  = "${local.aci_prefix}-${local.standard_suffix}"
+  container_image = "acrpayg001.azurecr.io/coa:v1.0.0"
+  cpu_cores       = 0.5
+  memory_in_gb    = 1.5
+
+  # # Public Access / Networking Configuration
+  # ip_address_type = "Public"
+  # dns_name_label  = "myapp-${local.standard_suffix}"
+  # port            = 80
+  # protocol        = "TCP"
+
+  #Optional: If pulling images directly from your child ACR module
+  image_registry_login_server = module.acr.login_server
+  image_registry_username     = module.acr.admin_username
+  image_registry_password     = module.acr.admin_password
+
+  tags = {
+    cost-center = "payg"
+    owner       = "bajajrahul001@gmail.com"
+  }
 }

@@ -11,6 +11,8 @@ locals {
   dcr_prefix               = "dcr-agent"
   storage_account_prefix   = "st"
   storage_container_prefix = "st-container"
+  acr_prefix               = "acr"
+  aci_prefix               = "aci"
 
   linux_perf_counters = [
     "Memory\\% Used Memory",
