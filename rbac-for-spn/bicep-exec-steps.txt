@@ -1,0 +1,11 @@
+Command to build the Bicep file
+
+az bicep build --file main.bicep 
+
+Command to deploy the Bicep file 
+
+az deployment mg create \
+  --management-group-id a1fc66b2-0613-42f5-a738-1f1e8a62bce0 \
+  --location eastus \
+  --template-file main.bicep
+  --parameters principalId=8190e2a1-04a2-4580-85d6-e85680e73637
